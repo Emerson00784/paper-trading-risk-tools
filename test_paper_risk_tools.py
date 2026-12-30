@@ -1,6 +1,13 @@
 import unittest
 
-from paper_risk_tools import net_pnl, position_size, reward_risk_ratio
+from paper_risk_tools import (
+    expectancy,
+    max_drawdown_percent,
+    net_pnl,
+    position_size,
+    profit_factor,
+    reward_risk_ratio,
+)
 
 
 class RewardRiskRatioTests(unittest.TestCase):
@@ -63,6 +70,28 @@ class NetPnlTests(unittest.TestCase):
     def test_rejects_negative_fee(self):
         with self.assertRaises(ValueError):
             net_pnl(entry=100, exit_price=110, quantity=1, fee_rate=-0.1)
+
+
+class PortfolioMetricTests(unittest.TestCase):
+    def test_max_drawdown_percent(self):
+        self.assertEqual(max_drawdown_percent([100, 120, 90, 110]), 25.0)
+
+    def test_max_drawdown_rejects_empty_curve(self):
+        with self.assertRaises(ValueError):
+            max_drawdown_percent([])
+
+    def test_profit_factor(self):
+        self.assertEqual(profit_factor([20, -10, 10, -5]), 2.0)
+
+    def test_profit_factor_without_losses_is_infinite(self):
+        self.assertEqual(profit_factor([10, 5]), float("inf"))
+
+    def test_expectancy(self):
+        self.assertEqual(expectancy([20, -10, 10, -5]), 3.75)
+
+    def test_expectancy_rejects_empty_list(self):
+        with self.assertRaises(ValueError):
+            expectancy([])
 
 
 if __name__ == "__main__":

@@ -115,5 +115,60 @@ def net_pnl(
     costs = (entry + exit_price) * quantity * (fee_rate + slippage_rate)
     return gross - costs
 
-__all__ = ["net_pnl", "position_size", "reward_risk_ratio"]
-__version__ = "0.1.0"
+def max_drawdown_percent(equity_curve: list[float]) -> float:
+    """Return the largest peak-to-trough decline as a positive percentage.
+
+    Example: ``[100, 120, 90, 110]`` returns ``25.0`` because equity fell
+    from 120 to 90. Every equity value must be greater than zero.
+    """
+
+    values = [_positive("equity value", value) for value in equity_curve]
+    if not values:
+        raise ValueError("equity_curve must not be empty")
+
+    peak = values[0]
+    worst = 0.0
+    for value in values:
+        peak = max(peak, value)
+        worst = max(worst, (peak - value) / peak * 100)
+    return worst
+
+
+def profit_factor(trade_pnls: list[float]) -> float:
+    """Return gross profit divided by gross loss for paper trades.
+
+    Returns ``float("inf")`` when there are profits and no losses. Raises
+    ``ValueError`` for an empty list or when every trade is exactly zero.
+    """
+
+    values = [float(value) for value in trade_pnls]
+    if not values:
+        raise ValueError("trade_pnls must not be empty")
+
+    gross_profit = sum(value for value in values if value > 0)
+    gross_loss = -sum(value for value in values if value < 0)
+    if gross_loss == 0:
+        if gross_profit == 0:
+            raise ValueError("profit factor is undefined when all trades are zero")
+        return float("inf")
+    return gross_profit / gross_loss
+
+
+def expectancy(trade_pnls: list[float]) -> float:
+    """Return the average paper-trading profit/loss per trade."""
+
+    values = [float(value) for value in trade_pnls]
+    if not values:
+        raise ValueError("trade_pnls must not be empty")
+    return sum(values) / len(values)
+
+
+__all__ = [
+    "expectancy",
+    "max_drawdown_percent",
+    "net_pnl",
+    "position_size",
+    "profit_factor",
+    "reward_risk_ratio",
+]
+__version__ = "0.2.0"
